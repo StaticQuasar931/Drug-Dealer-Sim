@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drug Dealer Strategy Game - Version 0.16</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #333;
+            color: #f0f0f0;
+            text-align: center;
+            padding: 20px;
+            transition: background-color 0.5s, color 0.5s;
+        }
+        h1 {
+            font-size: 2em;
+            color: #ff6f00;
+        }
+        .button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+        .button:disabled {
+            background-color: #888;
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 1.5em;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+        .drug-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .cooldown-timer {
+            font-size: 0.9em;
+            color: yellow;
+        }
+        .automated-label {
+            position: absolute;
+            top: -20px;
+            right: 0;
+            color: green;
+            font-size: 0.8em;
+        }
+        #log {
+            margin-top: 20px;
+            background-color: #222;
+            padding: 10px;
+            border-radius: 5px;
+            height: 200px;
+            overflow-y: scroll;
+            font-size: 0.9em;
+        }
+        #settingsButton {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background-color: blue;
+        }
+        #settingsModal, #achievementsModal, #blackMarketModal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #444;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 400px;
+            text-align: center;
+            z-index: 100;
+        }
+        #settingsModal .close-btn, #achievementsModal .close-btn, #blackMarketModal .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: red;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+        }
+        #saveButton, #loadButton, #achievementsButton, #blackMarketButton {
+            background-color: orange;
+            margin: 10px;
+        }
+        #adminPanelButton {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            background-color: red;
+        }
+        #nightModeToggle {
+            background-color: #007BFF;
+            color: white;
+            padding: 10px;
+            border: none;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        #faqButton {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background-color: green;
+        }
+        #adminPanel {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #ff3333;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 150px;
+            text-align: center;
+        }
+        #faqModal, #achievementsModal, #blackMarketModal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #111;
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 700px;
+            height: 700px;
+            text-align: left;
+            overflow-y: auto;
+            z-index: 99;
+        }
+        #faqModal h2, #achievementsModal h2, #blackMarketModal h2 {
+            color: #ff6f00;
+        }
+        .faq-dropdown {
+            background-color: #333;
+            color: #fff;
+            padding: 10px;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            border: none;
+            outline: none;
+            transition: background-color 0.3s ease;
+            font-size: 1.2em;
+        }
+        .faq-dropdown:hover {
+            background-color: #444;
+        }
+        .faq-content {
+            padding: 0 18px;
+            display: none;
+            overflow: hidden;
+            background-color: #444;
+        }
+        .achievement-popup {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #444;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            animation: fadein 1s, fadeout 1s 7s;
+        }
+        .completed {
+            color: green;
+        }
+        .achievement {
+            padding: 10px;
+            margin: 5px;
+        }
+        .achievement.completed {
+            background-color: #004400;
+        }
+        .achievement.incomplete {
+            background-color: #440000;
+        }
+        @keyframes fadein {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes fadeout {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        #version {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.9em;
+            color: white;
+        }
+        #heatMeter {
+            background-color: green;
+            width: 100%;
+            height: 20px;
+            margin-top: 10px;
+        }
+        .heat-level {
+            background-color: red;
+            height: 100%;
+            width: 0;
+            transition: width 0.5s, background-color 0.5s;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Drug Dealer Strategy Game</h1>
+
+<!-- Settings Button -->
+<button class="button" id="settingsButton" onclick="openSettings()">Settings</button>
+
+<!-- Settings Modal -->
+<div id="settingsModal">
+    <button class="close-btn" onclick="closeSettings()">X</button>
+    <h2>Settings</h2>
+    <button id="saveButton" class="button" onclick="saveGame()">Save Game</button>
+    <button id="loadButton" class="button" onclick="loadGame()">Load Game</button>
+    <button id="nightModeToggle" class="button" onclick="toggleNightMode()">Toggle Night Mode</button>
+    <button id="achievementsButton" class="button" onclick="openAchievements()">Achievements</button>
+    <button id="blackMarketButton" class="button" onclick="openBlackMarket()">Black Market</button>
+    <button id="statsButton" class="button" onclick="openStats()">View Stats</button>
+</div>
+
+<!-- Achievements Modal -->
+<div id="achievementsModal">
+    <button class="close-btn" onclick="closeAchievements()">X</button>
+    <h2>Achievements</h2>
+    <div id="achievementsList"></div>
+</div>
+
+<!-- Black Market Modal -->
+<div id="blackMarketModal">
+    <button class="close-btn" onclick="closeBlackMarket()">X</button>
+    <h2>Black Market</h2>
+    <div id="blackMarketList"></div>
+</div>
+
+<div id="popupNotification" class="popup-notification"></div>
+
+<!-- Drug Producing Area -->
+<div id="status">
+    <div class="drug-area">
+        <p>🍃 Marijuana: <span id="marijuanaCount">0</span></p>
+        <button class="button" id="produceMarijuana" onclick="produceDrug('marijuana')">Produce Marijuana</button>
+        <p class="cooldown-timer">Cooldown: <span id="marijuanaCooldown">0.0</span> seconds</p>
+    </div>
+    <div class="drug-area">
+        <p>💉 Cocaine: <span id="cocaineCount">0</span></p>
+        <button class="button" id="produceCocaine" onclick="produceDrug('cocaine')">Produce Cocaine</button>
+        <p class="cooldown-timer">Cooldown: <span id="cocaineCooldown">0.0</span> seconds</p>
+    </div>
+    <div class="drug-area">
+        <p>🔥 Meth: <span id="methCount">0</span></p>
+        <button class="button" id="produceMeth" onclick="produceDrug('meth')">Produce Meth</button>
+        <p class="cooldown-timer">Cooldown: <span id="methCooldown">0.0</span> seconds</p>
+    </div>
+    <div class="drug-area">
+        <p>💊 Heroin: <span id="heroinCount">0</span></p>
+        <button class="button" id="produceHeroin" onclick="produceDrug('heroin')">Produce Heroin</button>
+        <p class="cooldown-timer">Cooldown: <span id="heroinCooldown">0.0</span> seconds</p>
+    </div>
+    <div class="drug-area">
+        <p>🍄 LSD: <span id="lsdCount">0</span></p>
+        <button class="button" id="produceLSD" onclick="produceDrug('lsd')">Produce LSD</button>
+        <p class="cooldown-timer">Cooldown: <span id="lsdCooldown">0.0</span> seconds</p>
+    </div>
+    <div class="drug-area">
+        <p>🎉 Ecstasy: <span id="ecstasyCount">0</span></p>
+        <button class="button" id="produceEcstasy" onclick="produceDrug('ecstasy')">Produce Ecstasy</button>
+        <p class="cooldown-timer">Cooldown: <span id="ecstasyCooldown">0.0</span> seconds</p>
+    </div>
+</div>
+
+<!-- Money and Sell/Launder Section -->
+<p>Dirty Money: $<span id="moneyCount">0</span></p>
+<p>Clean Money: $<span id="cleanMoneyCount">0</span></p>
+
+<button class="button" id="sellButton" onclick="sellDrugs()">Sell Drugs</button>
+<button class="button" id="launderButton" onclick="launderMoney()">Launder Money</button>
+
+<!-- Upgrades Section -->
+<div id="upgradeSection">
+    <h2>Upgrades</h2>
+    <div class="upgrade-row">
+        <button class="button" id="buyProductionUpgrade" onclick="buyUpgrade('production')">Increase Drug Production Speed ($500 clean money)</button>
+        <button class="button" id="buyBatchUpgrade" onclick="buyUpgrade('batch')">Increase Drug Batch Size ($800 clean money)</button>
+        <button class="button" id="buyQualityUpgrade" onclick="buyUpgrade('quality')">Increase Drug Quality ($1000 clean money)</button>
+    </div>
+    <div class="upgrade-row">
+        <button class="button" id="buyRightHand" onclick="buyUpgrade('rightHand')">Hire Right-Hand Man ($1000 clean money)</button>
+        <button class="button" id="buyCocaineLab" onclick="buyUpgrade('cocaineLab')">Automated Cocaine Lab ($1200 clean money)</button>
+    </div>
+    <div class="upgrade-row">
+        <button class="button" id="buyAutoSell" onclick="buyUpgrade('autoSell')">Auto Sell Drugs ($1500 clean money)</button>
+        <button class="button" id="buySecurityUpgrade" onclick="buyUpgrade('security')">Add Security to Avoid Raids ($2000 clean money)</button>
+        <button class="button" id="buyFasterLaunder" onclick="buyUpgrade('fasterLaunder')">Faster Laundering ($1800 clean money)</button>
+        <button class="button" id="buyEnhancedSecurity" onclick="buyUpgrade('enhancedSecurity')">Enhanced Security ($2200 clean money)</button>
+    </div>
+</div>
+
+<!-- Heat Meter -->
+<div id="heatMeter">
+    <div class="heat-level"></div>
+</div>
+
+<!-- Console / Log -->
+<div id="log"></div>
+
+<!-- Admin Panel Button -->
+<button class="button" id="adminPanelButton" onclick="toggleAdminPanel()">Admin Panel</button>
+
+<!-- Admin Panel -->
+<div id="adminPanel">
+    <h2>Enter Code</h2>
+    <p id="adminCodeDisplay">_ _ _ _</p>
+    <div id="adminKeypad">
+        <button onclick="pressKey(1)">1</button>
+        <button onclick="pressKey(2)">2</button>
+        <button onclick="pressKey(3)">3</button>
+        <button onclick="pressKey(4)">4</button>
+        <button onclick="pressKey(5)">5</button>
+        <button onclick="pressKey(6)">6</button>
+        <button onclick="pressKey(7)">7</button>
+        <button onclick="pressKey(8)">8</button>
+        <button onclick="pressKey(9)">9</button>
+        <button onclick="pressKey(0)">0</button>
+    </div>
+    <div id="adminMenu">
+        <button onclick="addCleanMoney(1000)">Add $1,000 Clean Money</button>
+        <button onclick="addDirtyMoney(1000)">Add $1,000 Dirty Money</button>
+        <button onclick="reduceCooldowns()">Reduce All Cooldowns</button>
+        <button onclick="instantSellAll()">Sell All Drugs</button>
+        <button onclick="unlockAllUpgrades()">Buy All Upgrades</button>
+        <button onclick="closeAdminPanel()">Close</button>
+    </div>
+</div>
+
+<!-- FAQ Button -->
+<button class="button" id="faqButton" onclick="toggleFAQ()">FAQ</button>
+
+<!-- FAQ Modal (Expanded and more detailed answers) -->
+<div id="faqModal">
+    <h2>FAQ</h2>
+    <button class="faq-dropdown">How do I produce drugs?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Click the 'Produce' button next to each drug.</p>
+        <p>More Details: Each drug has a cooldown timer. You can increase the production speed by purchasing upgrades that reduce the cooldown time. Automated production can be unlocked for certain drugs, so they are produced automatically without user input.</p>
+    </div>
+
+    <button class="faq-dropdown">How do I sell drugs?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Click the 'Sell Drugs' button to sell all your available drugs at the current market price.</p>
+        <p>More Details: The selling price depends on the drug's quality and your reputation. Higher reputation means better prices. Sales are logged, and the log sorts the sales from the highest to the lowest revenue.</p>
+    </div>
+
+    <button class="faq-dropdown">How do I launder money?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Click the 'Launder Money' button to clean your dirty money.</p>
+        <p>More Details: Laundering takes time, depending on the amount of dirty money. The button will gradually turn green, indicating progress. Once the laundering process is complete, the money will be clean, and the heat level will decrease.</p>
+    </div>
+
+    <button class="faq-dropdown">What are upgrades?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Upgrades improve your drug production, batch size, and quality.</p>
+        <p>More Details: Upgrades increase drug production speed, batch size (amount produced at once), and the quality of your drugs (which affects selling price). You can also unlock automation, security to avoid raids, and more. The cost of upgrades scales as you purchase them.</p>
+    </div>
+
+    <button class="faq-dropdown">What are heat and reputation?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Heat increases the risk of a police raid, and reputation increases your selling price.</p>
+        <p>More Details: Heat rises as you produce more drugs and decreases when you launder money. If the heat meter reaches its maximum, there is a risk of a police raid, which can result in penalties. Reputation, on the other hand, increases as you sell more drugs and affects the price you receive when selling.</p>
+    </div>
+
+    <button class="faq-dropdown">How does night mode work?</button>
+    <div class="faq-content">
+        <p>Quick Answer: Use the night mode button to toggle between four themes.</p>
+        <p>More Details: There are four themes available: Default Gray, Dark Mode, Light Mode, and Blue Mode. These can be toggled by clicking either of the two night mode buttons in the top-right corner. Each theme adjusts the appearance of the game for different visual preferences.</p>
+    </div>
+
+    <button id="closeFAQ" onclick="closeFAQ()">Close</button>
+</div>
+
+<!-- Version Number -->
+<div id="version">Version 0.16</div>
+
+<script>
+    let drugs = { marijuana: 0, cocaine: 0, meth: 0, heroin: 0, lsd: 0, ecstasy: 0 };
+    let dirtyMoney = 0;
+    let cleanMoney = 0;
+    let cooldowns = { marijuana: 0, cocaine: 0, meth: 0, heroin: 0, lsd: 0, ecstasy: 0 };
+    let cooldownDurations = { marijuana: 10, cocaine: 20, meth: 30, heroin: 40, lsd: 50, ecstasy: 60 };
+    let batchSizes = { marijuana: 1, cocaine: 1, meth: 1, heroin: 1, lsd: 1, ecstasy: 1 };
+    let qualityMultiplier = { marijuana: 1, cocaine: 1, meth: 1, heroin: 1, lsd: 1, ecstasy: 1.5 };
+    let automatedDrugs = { marijuana: false, cocaine: false, meth: false, heroin: false, lsd: false, ecstasy: false };
+    let adminCode = '';
+    let nightModeIndex = 0;
+    let heatLevel = 0;
+    let reputation = 0;
+
+    // Achievements
+    let achievements = [
+        { name: "Produce 10 Marijuana", goal: { drug: 'marijuana', amount: 10 }, reward: { type: 'cleanMoney', value: 100 }, completed: false },
+        { name: "Sell $1,000 of Cocaine", goal: { drug: 'cocaine', amount: 1000 }, reward: { type: 'cleanMoney', value: 200 }, completed: false },
+        { name: "Automate Meth Production", goal: { upgrade: 'methAutomation' }, reward: { type: 'fasterProduction', value: 1.1 }, completed: false },
+        { name: "Sell $5,000 in total", goal: { totalSales: 5000 }, reward: { type: 'cleanMoney', value: 500 }, completed: false },
+        { name: "Automate Cocaine", goal: { upgrade: 'cocaineAutomation' }, reward: { type: 'cleanMoney', value: 300 }, completed: false },
+        { name: "Launder $1,000", goal: { launderAmount: 1000 }, reward: { type: 'cleanMoney', value: 150 }, completed: false },
+        { name: "Produce 100 Ecstasy", goal: { drug: 'ecstasy', amount: 100 }, reward: { type: 'cleanMoney', value: 400 }, completed: false },
+        { name: "Reach 10 Reputation", goal: { reputation: 10 }, reward: { type: 'cleanMoney', value: 250 }, completed: false },
+        { name: "Hire Right-Hand Man", goal: { upgrade: 'rightHand' }, reward: { type: 'fasterProduction', value: 1.2 }, completed: false },
+        { name: "Produce 50 LSD", goal: { drug: 'lsd', amount: 50 }, reward: { type: 'cleanMoney', value: 300 }, completed: false },
+        { name: "Reach Heat Level 50", goal: { heat: 50 }, reward: { type: 'cleanMoney', value: 200 }, completed: false },
+        { name: "Add Enhanced Security", goal: { upgrade: 'enhancedSecurity' }, reward: { type: 'cleanMoney', value: 350 }, completed: false },
+        { name: "Earn $10,000 in total", goal: { totalSales: 10000 }, reward: { type: 'cleanMoney', value: 500 }, completed: false },
+        { name: "Automate Marijuana Production", goal: { upgrade: 'marijuanaAutomation' }, reward: { type: 'fasterProduction', value: 1.15 }, completed: false },
+        { name: "Sell 200 Cocaine", goal: { drug: 'cocaine', amount: 200 }, reward: { type: 'cleanMoney', value: 450 }, completed: false },
+        { name: "Produce 200 Heroin", goal: { drug: 'heroin', amount: 200 }, reward: { type: 'cleanMoney', value: 500 }, completed: false },
+        { name: "Launder $5,000", goal: { launderAmount: 5000 }, reward: { type: 'cleanMoney', value: 600 }, completed: false },
+        { name: "Reach 100 Reputation", goal: { reputation: 100 }, reward: { type: 'cleanMoney', value: 750 }, completed: false },
+        { name: "Sell 1,000 Ecstasy", goal: { drug: 'ecstasy', amount: 1000 }, reward: { type: 'cleanMoney', value: 1000 }, completed: false },
+        { name: "Sell $50,000 in total", goal: { totalSales: 50000 }, reward: { type: 'cleanMoney', value: 2000 }, completed: false },
+        { name: "Reach Heat Level 100", goal: { heat: 100 }, reward: { type: 'cleanMoney', value: 1500 }, completed: false },
+        { name: "Automate All Drugs", goal: { upgrade: 'allAutomation' }, reward: { type: 'fasterProduction', value: 1.3 }, completed: false },
+        { name: "Sell $100,000 in total", goal: { totalSales: 100000 }, reward: { type: 'cleanMoney', value: 3000 }, completed: false },
+        { name: "Produce 500 LSD", goal: { drug: 'lsd', amount: 500 }, reward: { type: 'cleanMoney', value: 1200 }, completed: false },
+        { name: "Reach 500 Reputation", goal: { reputation: 500 }, reward: { type: 'cleanMoney', value: 4000 }, completed: false }
+    ];
+
+    function openSettings() {
+        document.getElementById('settingsModal').style.display = 'block';
+    }
+
+    function closeSettings() {
+        document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function openAchievements() {
+        closeSettings(); // Close settings when opening achievements
+        const achievementsList = document.getElementById('achievementsList');
+        achievementsList.innerHTML = ''; // Clear existing achievements
+        achievements.forEach((ach, index) => {
+            const achievementDiv = document.createElement('div');
+            achievementDiv.classList.add('achievement');
+            achievementDiv.classList.add(ach.completed ? 'completed' : 'incomplete');
+            achievementDiv.innerHTML = `<span>${ach.name}</span><span>Reward: ${ach.reward.value} ${ach.reward.type}</span>`;
+            achievementsList.appendChild(achievementDiv);
+        });
+        document.getElementById('achievementsModal').style.display = 'block';
+    }
+
+    function closeAchievements() {
+        document.getElementById('achievementsModal').style.display = 'none';
+    }
+
+    function openBlackMarket() {
+        closeSettings(); // Close settings when opening Black Market
+        updateBlackMarket();
+        document.getElementById('blackMarketModal').style.display = 'block';
+    }
+
+    function closeBlackMarket() {
+        document.getElementById('blackMarketModal').style.display = 'none';
+    }
+
+    function checkAchievements() {
+        achievements.forEach((ach) => {
+            if (!ach.completed) {
+                if (ach.goal.drug && drugs[ach.goal.drug] >= ach.goal.amount) {
+                    ach.completed = true;
+                    applyReward(ach.reward);
+                } else if (ach.goal.upgrade && checkUpgrade(ach.goal.upgrade)) {
+                    ach.completed = true;
+                    applyReward(ach.reward);
+                } else if (ach.goal.launderAmount && launderedMoney >= ach.goal.launderAmount) {
+                    ach.completed = true;
+                    applyReward(ach.reward);
+                } else if (ach.goal.reputation && reputation >= ach.goal.reputation) {
+                    ach.completed = true;
+                    applyReward(ach.reward);
+                } else if (ach.goal.heat && heatLevel >= ach.goal.heat) {
+                    ach.completed = true;
+                    applyReward(ach.reward);
+                }
+            }
+        });
+    }
+
+    function applyReward(reward) {
+        if (reward.type === 'cleanMoney') cleanMoney += reward.value;
+        else if (reward.type === 'fasterProduction') increaseProductionSpeed(reward.value);
+        logAction(`Achievement unlocked! Reward: ${reward.value} ${reward.type}`);
+    }
+
+    function produceDrug(type) {
+        if (cooldowns[type] > 0) {
+            logAction(`You must wait ${cooldowns[type].toFixed(1)} seconds before producing more ${type}.`);
+            return;
+        }
+        drugs[type] += batchSizes[type];
+        cooldowns[type] = cooldownDurations[type];
+        heatLevel = Math.min(100, heatLevel + 5);
+        logAction(`You produced ${batchSizes[type]} units of ${type}.`);
+        updateStatus();
+        checkAchievements();
+    }
+
+    function logAction(message) {
+        const log = document.getElementById('log');
+        const logMessage = document.createElement('p');
+        logMessage.innerText = message;
+        log.appendChild(logMessage);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function updateStatus() {
+        document.getElementById('marijuanaCount').innerText = drugs.marijuana;
+        document.getElementById('marijuanaCooldown').innerText = cooldowns.marijuana.toFixed(1);
+        document.getElementById('cocaineCount').innerText = drugs.cocaine;
+        document.getElementById('cocaineCooldown').innerText = cooldowns.cocaine.toFixed(1);
+        document.getElementById('methCount').innerText = drugs.meth;
+        document.getElementById('methCooldown').innerText = cooldowns.meth.toFixed(1);
+        document.getElementById('heroinCount').innerText = drugs.heroin;
+        document.getElementById('heroinCooldown').innerText = cooldowns.heroin.toFixed(1);
+        document.getElementById('lsdCount').innerText = drugs.lsd;
+        document.getElementById('lsdCooldown').innerText = cooldowns.lsd.toFixed(1);
+        document.getElementById('ecstasyCount').innerText = drugs.ecstasy;
+        document.getElementById('ecstasyCooldown').innerText = cooldowns.ecstasy.toFixed(1);
+        document.getElementById('moneyCount').innerText = formatMoney(dirtyMoney);
+        document.getElementById('cleanMoneyCount').innerText = formatMoney(cleanMoney);
+
+        document.querySelector('.heat-level').style.width = `${heatLevel}%`;
+        document.querySelector('.heat-level').style.backgroundColor = heatLevel < 50 ? 'green' : 'red';
+    }
+
+    function sellDrugs() {
+        let totalMoney = 0;
+        let salesLog = "";
+        for (let type in drugs) {
+            let amountSold = drugs[type];
+            let revenue = amountSold * getDrugPrice(type);
+            totalMoney += revenue;
+            drugs[type] = 0;
+            if (amountSold > 0) {
+                salesLog += `${amountSold} ${type.charAt(0).toUpperCase() + type.slice(1)} sold for $${formatMoney(revenue)}. `;
+            }
+        }
+        dirtyMoney += totalMoney;
+        reputation += totalMoney * 0.01; // Increase reputation based on sales
+        logAction(salesLog.trim());
+        updateStatus();
+    }
+
+    function getDrugPrice(type) {
+        let basePrice = 40;
+        if (type === "marijuana") return basePrice * qualityMultiplier[type];
+        if (type === "cocaine") return basePrice * 1.2 * qualityMultiplier[type];
+        if (type === "meth") return basePrice * 1.3 * qualityMultiplier[type];
+        if (type === "heroin") return basePrice * 1.5 * qualityMultiplier[type];
+        if (type === "lsd") return basePrice * 1.7 * qualityMultiplier[type];
+        if (type === "ecstasy") return basePrice * 2 * qualityMultiplier[type];
+    }
+
+    function buyUpgrade(type) {
+        let cost = 0;
+        if (type === 'production') cost = 500 * Math.pow(1.3, cooldownDurations.marijuana);
+        else if (type === 'batch') cost = 800 * Math.pow(1.3, batchSizes.marijuana);
+        else if (type === 'quality') cost = 1000 * Math.pow(1.3, qualityMultiplier.marijuana);
+        else if (type === 'rightHand') cost = 1000;
+        else if (type === 'cocaineLab') cost = 1200;
+        else if (type === 'autoSell') cost = 1500;
+
+        if (cleanMoney >= cost) {
+            cleanMoney -= cost;
+            if (type === 'production') {
+                for (let drug in cooldownDurations) {
+                    cooldownDurations[drug] = Math.max(cooldownDurations[drug] - 0.5, 0.5);
+                }
+            } else if (type === 'batch') {
+                for (let drug in batchSizes) {
+                    batchSizes[drug] += 1;
+                }
+            } else if (type === 'quality') {
+                for (let drug in qualityMultiplier) {
+                    qualityMultiplier[drug] += 0.1;
+                }
+            }
+            logAction(`You upgraded ${type}.`);
+            updateStatus();
+            updateUpgradeButtonPrices();
+        } else {
+            logAction("You don't have enough clean money for this upgrade.");
+        }
+    }
+
+    function updateUpgradeButtonPrices() {
+        document.getElementById('buyProductionUpgrade').innerText = `Increase Drug Production Speed ($${formatMoney(500 * Math.pow(1.3, cooldownDurations.marijuana))} clean money)`;
+        document.getElementById('buyBatchUpgrade').innerText = `Increase Drug Batch Size ($${formatMoney(800 * Math.pow(1.3, batchSizes.marijuana))} clean money)`;
+        document.getElementById('buyQualityUpgrade').innerText = `Increase Drug Quality ($${formatMoney(1000 * Math.pow(1.3, qualityMultiplier.marijuana))} clean money)`;
+    }
+
+    function launderMoney() {
+        if (dirtyMoney > 0) {
+            const launderingFee = 0.3;
+            const laundered = dirtyMoney * (1 - launderingFee);
+            cleanMoney += laundered;
+            dirtyMoney = 0;
+            heatLevel = Math.max(0, heatLevel - 10); // Reduce heat by 10%
+            logAction(`You laundered $${formatMoney(laundered)} of clean money.`);
+            updateStatus();
+        } else {
+            logAction("You don't have any dirty money to launder.");
+        }
+    }
+
+    function checkUpgrade(upgrade) {
+        // Dummy function to check if an upgrade is completed.
+        return automatedDrugs.meth; // Example for meth automation.
+    }
+
+    function increaseProductionSpeed(multiplier) {
+        for (let drug in cooldownDurations) {
+            cooldownDurations[drug] *= multiplier;
+        }
+    }
+
+    function formatMoney(value) {
+        return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function pressKey(number) {
+        adminCode += number;
+        updateAdminCodeDisplay();
+        if (adminCode.length === 4) {
+            if (adminCode === '5278') {
+                showAdminMenu();
+            } else {
+                showPopupNotification('Incorrect code. Try again.');
+                adminCode = '';
+                updateAdminCodeDisplay();
+            }
+        }
+    }
+
+    function showPopupNotification(message) {
+        const notification = document.getElementById('popupNotification');
+        notification.innerText = message;
+        notification.style.display = 'block';
+        setTimeout(() => {
+            notification.style.display = 'none';
+        }, 3000); // Show the popup for 3 seconds
+    }
+
+    function updateAdminCodeDisplay() {
+        let display = adminCode.padEnd(4, '_').split('').join(' ');
+        document.getElementById('adminCodeDisplay').innerText = display;
+    }
+
+    function showAdminMenu() {
+        document.getElementById('adminKeypad').style.display = 'none';
+        document.getElementById('adminMenu').style.display = 'block';
+    }
+
+    function closeAdminPanel() {
+        document.getElementById('adminPanel').style.display = 'none';
+        adminCode = '';
+        document.getElementById('adminKeypad').style.display = 'flex';
+        document.getElementById('adminMenu').style.display = 'none';
+    }
+
+    function toggleAdminPanel() {
+        const panel = document.getElementById('adminPanel');
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function toggleFAQ() {
+        const faqModal = document.getElementById('faqModal');
+        faqModal.style.display = faqModal.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function closeFAQ() {
+        document.getElementById('faqModal').style.display = 'none';
+    }
+
+    function updateBlackMarket() {
+        const items = [
+            { name: "Rare Drug Recipe", price: 1000, description: "Doubles drug production speed for 30 minutes." },
+            { name: "Fake Passport", price: 5000, description: "Decreases heat level by 50% instantly." },
+            { name: "Automated Lab Kit", price: 12000, description: "Automatically produces all drugs for 1 hour." },
+            { name: "Henchman Upgrade", price: 8000, description: "Reduces cooldowns by 30% permanently." },
+            { name: "Police Bribe", price: 15000, description: "Prevents raids for 24 hours." },
+            { name: "Exclusive Smuggling Route", price: 20000, description: "Sell drugs for 2x the price for 1 hour." },
+        ];
+
+        const blackMarketList = document.getElementById('blackMarketList');
+        blackMarketList.innerHTML = ''; // Clear existing items
+
+        items.forEach(item => {
+            const itemDiv = document.createElement('div');
+            itemDiv.innerHTML = `<p><strong>${item.name}</strong> - $${formatMoney(item.price)} <br>${item.description}</p>`;
+            blackMarketList.appendChild(itemDiv);
+        });
+
+        logAction('Black market updated with new items.');
+    }
+
+    // Autosave the game every 15 seconds
+    setInterval(saveGame, 15000);
+
+    // Cooldown timer update
+    setInterval(() => {
+        for (let type in cooldowns) {
+            if (cooldowns[type] > 0) {
+                cooldowns[type] = Math.max(0, cooldowns[type] - 0.1);
+            }
+        }
+        updateStatus();
+    }, 100);
+
+    // Save/load game
+    function saveGame() {
+        const gameState = { drugs, dirtyMoney, cleanMoney, cooldowns, batchSizes, qualityMultiplier, automatedDrugs, heatLevel, reputation };
+        localStorage.setItem('drugDealerGameState', JSON.stringify(gameState));
+        logAction('Game saved.');
+    }
+
+    function loadGame() {
+        const savedState = JSON.parse(localStorage.getItem('drugDealerGameState'));
+        if (savedState) {
+            drugs = savedState.drugs;
+            dirtyMoney = savedState.dirtyMoney;
+            cleanMoney = savedState.cleanMoney;
+            cooldowns = savedState.cooldowns;
+            batchSizes = savedState.batchSizes;
+            qualityMultiplier = savedState.qualityMultiplier;
+            automatedDrugs = savedState.automatedDrugs;
+            heatLevel = savedState.heatLevel || 0; // Default heat level to 0 if not present
+            reputation = savedState.reputation || 0; // Default reputation to 0 if not present
+            updateStatus();
+            logAction('Game loaded.');
+        } else {
+            logAction('No saved game found.');
+        }
+    }
+
+    window.onload = loadGame;
+
+    // Dropdown functionality for FAQ
+    const dropdowns = document.getElementsByClassName("faq-dropdown");
+    for (let i = 0; i < dropdowns.length; i++) {
+        dropdowns[i].addEventListener("click", function () {
+            this.classList.toggle("active");
+            const content = this.nextElementSibling;
+            content.style.display = content.style.display === "block" ? "none" : "block";
+        });
+    }
+</script>
+
+</body>
+</html>
